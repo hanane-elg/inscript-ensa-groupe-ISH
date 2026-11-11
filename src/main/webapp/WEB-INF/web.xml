@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+  <display-name>Inscript'ENSA - TP 1</display-name>
+
+  <!-- Situation 5 : la configuration, lue par DemarrageListener et PiedServlet -->
+  <context-param>
+    <param-name>anneeUniversitaire</param-name>
+    <param-value>2026-2027</param-value>
+  </context-param>
+  <context-param>
+    <!-- 0 en temps normal ; 200 pour rendre visible la course de la situation 5 -->
+    <param-name>delaiVerificationMs</param-name>
+    <param-value>0</param-value>
+  </context-param>
+
+  <!-- Situation 4 : les filtres, dans l'ordre où ils s'exécutent (ordre des filter-mapping) -->
+  <filter>
+    <filter-name>Journal</filter-name>
+    <filter-class>ma.ensaf.inscript.filtre.JournalFilter</filter-class>
+  </filter>
+  <filter>
+    <filter-name>Maintenance</filter-name>
+    <filter-class>ma.ensaf.inscript.filtre.MaintenanceFilter</filter-class>
+  </filter>
+  <filter>
+    <filter-name>Auth</filter-name>
+    <filter-class>ma.ensaf.inscript.filtre.AuthFilter</filter-class>
+  </filter>
+  <filter>
+    <filter-name>Admin</filter-name>
+    <filter-class>ma.ensaf.inscript.filtre.AdminFilter</filter-class>
+  </filter>
+
+  <filter-mapping>
+    <filter-name>Journal</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+  <filter-mapping>
+    <filter-name>Maintenance</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+  <filter-mapping>
+    <filter-name>Auth</filter-name>
+    <url-pattern>/etudiant/*</url-pattern>
+  </filter-mapping>
+  <filter-mapping>
+    <filter-name>Admin</filter-name>
+    <url-pattern>/admin/*</url-pattern>
+    <!-- sans ces deux lignes, un forward vers /admin/... passe sans contrôle (situation 4) -->
+    <dispatcher>REQUEST</dispatcher>
+    <dispatcher>FORWARD</dispatcher>
+  </filter-mapping>
+
+  <!-- Situation 3 : sessions de 15 minutes, cookie de session inaccessible à JavaScript -->
+  <session-config>
+    <session-timeout>15</session-timeout>
+    <cookie-config>
+      <http-only>true</http-only>
+    </cookie-config>
+  </session-config>
+
+  <welcome-file-list>
+    <welcome-file>index.html</welcome-file>
+  </welcome-file-list>
+
+</web-app>
