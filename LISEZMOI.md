@@ -1,82 +1,41 @@
-# Inscript'ENSA – TP1
+# Inscript'ENSA — Groupe ISH
 
-**Groupe : ISH**
+- **Membres :** EL GAFIF Hanane, EL KHARFI Imane, EL HADDADI Sabrine
+- **Dépôt Git :** https://github.com/hanane-elg/inscript-ensa-groupe-ISH
+- **Version rendue :** v2 (étiquette `tp2`)
 
-**Membres :**
-- EL GAFIF Hanane
-- EL HADDADI Sabrine
-- EL KHARFI Imane
+## Lancer la version
 
-**Version :** v1 – TP1
-
-## Présentation du projet
-
-Inscript'ENSA est une application web destinée à la gestion des inscriptions des étudiants aux modules de l'ENSA.
-
-Cette première version permet aux étudiants de consulter le catalogue des modules, de gérer leur panier et de procéder à leurs inscriptions. Elle propose également un espace d'administration pour gérer les modules.
-
-Les données sont stockées temporairement en mémoire à l'aide de la classe `Donnees`.
-
-## Technologies utilisées
-
-- Java 26
-- Jakarta Servlet 6.1
-- Apache Tomcat 11
-- Eclipse IDE – Dynamic Web Project
-- HTML / CSS
-- HTTP Sessions et Cookies
-
-## Fonctionnalités implémentées
-
-- Consultation du catalogue des modules et affichage des détails.
-- Recherche de modules.
-- Gestion des sessions et authentification.
-- Gestion du panier d'inscription.
-- Utilisation des cookies pour mémoriser la dernière filière consultée.
-- Gestion des étudiants connectés avec un listener.
-- Mise en place de filtres : journalisation, maintenance, authentification et administration.
-- Espace d'administration pour la gestion des modules.
-- Protection contre les problèmes de concurrence lors de l'inscription à la dernière place disponible.
-- Exportation du catalogue au format CSV.
-
-## Lancement du projet
-
-### Prérequis
-
-- JDK 26
-- Eclipse IDE avec la prise en charge des projets web dynamiques.
-- Apache Tomcat 11.
-
-### Configuration
-
-1. Créer un projet Eclipse de type **Dynamic Web Project** nommé `inscript`.
-2. Configurer le Dynamic Web Module en version 6.1.
-3. Copier les dossiers `src/main/java` et `src/main/webapp` dans le projet.
-4. Configurer Apache Tomcat 11 comme serveur.
-5. Exécuter le projet avec **Run As → Run on Server**.
-
-### Accès à l'application
-
-http://localhost:8080/inscript/
+1. **Base de données :** démarrer MySQL (XAMPP), ouvrir phpMyAdmin > onglet *SQL* et exécuter `sql/inscript_ensa.sql` (crée la base `inscript_ensa`, la table `module` avec 6 modules et l'utilisateur `inscript` / `inscript2026`).
+2. **Bibliothèques :** vérifier la présence des trois `.jar` dans `src/main/webapp/WEB-INF/lib/` :
+   - `jakarta.servlet.jsp.jstl-api-3.0.2.jar`
+   - `jakarta.servlet.jsp.jstl-3.0.1.jar`
+   - `mysql-connector-j-<version>.jar`
+3. **Serveur :** déployer le projet dans Eclipse sur **Tomcat 11 (JDK 21)** (*Run As > Run on Server*). Arrêter tout autre serveur utilisant le port `8080`.
+4. **Accès :** http://localhost:8080/inscript/
 
 ## Comptes de test
 
-| Identifiant | Mot de passe | Rôle          |
-|-------------|--------------|---------------|
-| D130000101  | salma2026    | Étudiant (GI) |
-| D130000102  | ahmed2026    | Étudiant (GM) |
-| D130000103  | youssef2026  | Étudiant (GI) |
-| D130000104  | hajar2026    | Étudiant (GI) |
-| admin       | admin2026    | Administrateur|
+| Identifiant | Mot de passe | Rôle |
+|---|---|---|
+| `D130000101` | `salma2026` | Étudiant (GI) |
+| `D130000102` | `ahmed2026` | Étudiant (GM) |
+| `D130000103` | `youssef2026` | Étudiant (GI) |
+| `D130000104` | `hajar2026` | Étudiant (GI) |
+| `admin` | `admin2026` | Administrateur |
 
-## Limitations de la version 1
+## Ce qui fonctionne
 
-- Les données sont stockées en mémoire et sont perdues au redémarrage du serveur.
-- La persistance des données dans une base de données n'est pas encore implémentée.
+- Persistance des modules dans MySQL via `ModuleDao` / `ModuleDaoJdbc` (`PreparedStatement` partout, protection contre l'injection SQL).
+- Architecture MVC : les servlets délèguent l'affichage par `forward` vers les vues JSP dans `WEB-INF/vues/` (EL, JSTL et `<c:out>` contre XSS).
+- Fragments mutualisés en `entete.jspf` et `pied.jspf` (affichant l'URL initiale grâce à `jakarta.servlet.forward.request_uri`).
+- Création et suppression de modules côté administrateur (`NouveauModuleServlet`, `SupprimerModuleServlet`).
+- Protection de la dernière place assurée par `prendrePlace` (`UPDATE ... WHERE code = ? AND places > 0`), sans `synchronized`.
+- Gestion de session, panier, filtres (`JournalFilter`, `MaintenanceFilter`, `AuthFilter`, `AdminFilter`) et listeners conservés de la v1.
+- Extension CSV : export `/catalogue.csv` via la vue `catalogue-csv.jsp`.
 
-Ces limitations seront prises en charge dans les versions suivantes du projet.
+## Ce qui manque ou reste en mémoire
 
-## Évolution du projet
-
-La version 2 (TP2) introduit une base de données MySQL, une couche DAO avec JDBC et une architecture MVC utilisant JSP, JSTL et EL.
-
+- Les étudiants et les inscriptions sont encore stockés en mémoire dans `Donnees` (perdus au redémarrage de Tomcat) : seront migrés vers MySQL avec JPA au TP 3.
+- Pas encore de transaction atomique regroupant `prendrePlace` et l'enregistrement de l'inscription (sera résolu avec les EJB transactionnels au TP 3).
+- Création automatique d'une session sur `/modules` par les JSP (`session="true"` par défaut).

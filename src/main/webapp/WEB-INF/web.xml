@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
-         version="6.0">
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
+         version="6.1">
 
-  <display-name>Inscript'ENSA - TP 1</display-name>
+  <display-name>Inscript'ENSA - TP 2</display-name>
 
   <!-- Situation 5 : la configuration, lue par DemarrageListener et PiedServlet -->
   <context-param>
@@ -16,6 +16,32 @@
     <param-name>delaiVerificationMs</param-name>
     <param-value>0</param-value>
   </context-param>
+
+  <!-- TP 2 : la connexion à la base, lue par DemarrageListener (jamais écrite dans le code) -->
+  <context-param>
+    <param-name>db.url</param-name>
+    <param-value>jdbc:mysql://localhost:3306/inscript_ensa</param-value>
+  </context-param>
+  <context-param>
+    <param-name>db.utilisateur</param-name>
+    <param-value>inscript</param-value>
+  </context-param>
+  <context-param>
+    <param-name>db.motDePasse</param-name>
+    <param-value>inscript2026</param-value>
+  </context-param>
+
+  <!-- Les vues et fragments JSP sont en UTF-8 -->
+  <jsp-config>
+    <jsp-property-group>
+      <url-pattern>*.jsp</url-pattern>
+      <url-pattern>*.jspf</url-pattern>
+      <page-encoding>UTF-8</page-encoding>
+    </jsp-property-group>
+  </jsp-config>
+
+  <request-character-encoding>UTF-8</request-character-encoding>
+  <response-character-encoding>UTF-8</response-character-encoding>
 
   <!-- Situation 4 : les filtres, dans l'ordre où ils s'exécutent (ordre des filter-mapping) -->
   <filter>

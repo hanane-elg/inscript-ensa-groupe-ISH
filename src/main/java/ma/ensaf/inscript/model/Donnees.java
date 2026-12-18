@@ -7,67 +7,56 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import ma.ensaf.inscript.dao.ModuleDao;
+
 /**
- * Les données d'Inscript'ENSA, en mémoire (pas encore de base de données : ce sera le TP 2).
- * Un seul objet pour toute l'application, créé au démarrage par DemarrageListener
- * et rangé dans le ServletContext sous le nom "donnees".
- * Les collections sont sûres en lecture et en écriture simultanées. La méthode inscrire()
- * ne l'était pas (situation 5) : ce corrigé la protège par un verrou sur le module.
+ * Les données d'Inscript'ENSA, version 2.
+ * Les MODULES sont dans MySQL, derrière le ModuleDao. Les étudiants et les inscriptions restent
+ * en mémoire (ils passeront en base au TP 3).
  */
 public class Donnees {
 
-    private final Map<String, Module> modules = new ConcurrentHashMap<>();
+    private final ModuleDao moduleDao;
     private final Map<String, Etudiant> etudiants = new ConcurrentHashMap<>();
     private final Map<String, List<String>> inscriptions = new ConcurrentHashMap<>();   // CNE -> codes
 
-    /** Temps simulé d'une vérification en base, en millisecondes (situation 5). */
-    private long delaiVerificationMs;
+    /** Temps simulé d'une vérification en base, en millisecondes (situation 5 du TP 1). */
+    private volatile long delaiVerificationMs;
 
-    public Donnees() {
-        ajouterModule(new Module("M231", "Technologie Jakarta EE et frameworks avancés", "GI", 3, 40));
-        ajouterModule(new Module("M232", "Bases de données avancées et NoSQL", "GI", 3, 35));
-        ajouterModule(new Module("M233", "Réseaux et sécurité", "GI", 3, 0));
-        ajouterModule(new Module("M241", "Intelligence artificielle", "GI", 4, 30));
-        ajouterModule(new Module("M311", "Mécanique des fluides", "GM", 3, 25));
-        ajouterModule(new Module("M312", "Conception assistée par ordinateur", "GM", 3, 20));
+    public Donnees(ModuleDao moduleDao) {
+        this.moduleDao = moduleDao;
         ajouterEtudiant(new Etudiant("D130000101", "Alaoui", "Salma", "GI", "salma2026"));
         ajouterEtudiant(new Etudiant("D130000102", "Bennani", "Ahmed", "GM", "ahmed2026"));
         ajouterEtudiant(new Etudiant("D130000103", "El Idrissi", "Youssef", "GI", "youssef2026"));
         ajouterEtudiant(new Etudiant("D130000104", "Tazi", "Hajar", "GI", "hajar2026"));
     }
 
-    // ------------------------------------------------------------------ modules
+    // ------------------------------------------------------------------ modules (dans MySQL)
 
-    /** Tous les modules, triés par filière, semestre puis code. */
+    /** Tous les modules, triés par filière, semestre puis code (le tri est fait par la base). */
     public List<Module> modules() {
-        List<Module> liste = new ArrayList<>(modules.values());
-        liste.sort(Comparator.comparing(Module::getFiliere)
-                .thenComparingInt(Module::getSemestre)
-                .thenComparing(Module::getCode));
-        return liste;
+        return moduleDao.findAll();
     }
 
-    /** Les modules d'une filière, ou une liste vide si la filière n'existe pas. */
     public List<Module> modulesDe(String filiere) {
-        return modules().stream().filter(m -> m.getFiliere().equals(filiere)).toList();
+        return moduleDao.findByFiliere(filiere);
     }
 
     /** @return le module, ou null s'il n'existe pas */
     public Module module(String code) {
-        return code == null ? null : modules.get(code);
+        return code == null ? null : moduleDao.findByCode(code);
     }
 
     public void ajouterModule(Module module) {
-        modules.put(module.getCode(), module);
+        moduleDao.save(module);
     }
 
     public boolean filiereExiste(String filiere) {
         return "GI".equals(filiere) || "GM".equals(filiere);
     }
 
-    // ------------------------------------------------------------------ étudiants et comptes
+    // ------------------------------------------------------------------ étudiants et comptes (en mémoire)
 
-    /** @return l'étudiant, ou null si le CNE est inconnu */
     public Etudiant etudiant(String cne) {
         return cne == null ? null : etudiants.get(cne);
     }
@@ -82,16 +71,19 @@ public class Donnees {
         return (e != null && e.getMotDePasse().equals(motDePasse)) ? e : null;
     }
 
-    /** Un seul compte administrateur pour le TP 1. */
+    /** Un seul compte administrateur. */
     public boolean estAdmin(String identifiant, String motDePasse) {
         return "admin".equals(identifiant) && "admin2026".equals(motDePasse);
     }
 
-    // ------------------------------------------------------------------ inscriptions
+    // ------------------------------------------------------------------ inscriptions (en mémoire)
 
     /** Les modules auxquels l'étudiant est inscrit. */
     public List<Module> inscriptionsDe(String cne) {
-        return inscriptions.getOrDefault(cne, List.of()).stream().map(this::module).toList();
+        return inscriptions.getOrDefault(cne, List.of()).stream()
+                .map(this::module)
+                .filter(m -> m != null)
+                .toList();
     }
 
     /** Les étudiants inscrits à un module. */
@@ -112,6 +104,7 @@ public class Donnees {
 
     /**
      * Inscrit un étudiant à un module, en appliquant les règles R1, R2 et R3.
+     * Plus de synchronized : la dernière place est protégée par la base (prendrePlace).
      * @throws InscriptionRefusee si une règle n'est pas respectée
      */
     public void inscrire(String cne, String code) {
@@ -127,16 +120,11 @@ public class Donnees {
         if (codes.contains(code)) {                                                     // R2
             throw new InscriptionRefusee("Déjà inscrit(e) à " + code);
         }
-        // Situation 5 (correction) : vérifier puis écrire, sans qu'un autre thread passe entre les deux.
-        // Un verrou PAR MODULE : deux inscriptions à deux modules différents ne s'attendent pas.
-        synchronized (module) {
-            if (module.isComplet()) {                                                   // R3
-                throw new InscriptionRefusee(code + " est complet");
-            }
-            attendre(delaiVerificationMs);        // simule le temps d'une vérification en base
-            module.setPlaces(module.getPlaces() - 1);
-            codes.add(code);
+        attendre(delaiVerificationMs);            // simule le temps d'une vérification en base
+        if (!moduleDao.prendrePlace(code)) {                                            // R3, vérifié par la base
+            throw new InscriptionRefusee(code + " est complet");
         }
+        codes.add(code);
     }
 
     public long getDelaiVerificationMs() {

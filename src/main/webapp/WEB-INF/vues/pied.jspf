@@ -1,0 +1,13 @@
+<%-- Pied commun, inclus à la fin de chaque vue.
+     La ligne de contrôle montre : l'URI de la VUE (getRequestURI après un forward) et les attributs
+     jakarta.servlet.forward.* qui gardent l'URL réellement demandée par le navigateur. --%>
+<footer><hr><small>
+ENSA Fès, année <c:out value="${initParam.anneeUniversitaire}"/><br>
+Vue : <c:out value="${pageContext.request.method} ${pageContext.request.requestURI}"/><br>
+URL demandée : <c:out value="${requestScope['jakarta.servlet.forward.request_uri']}"/>
+ | servletPath = <c:out value="${requestScope['jakarta.servlet.forward.servlet_path']}"/>
+ | pathInfo = <c:out value="${requestScope['jakarta.servlet.forward.path_info']}"/>
+ | queryString = <c:out value="${requestScope['jakarta.servlet.forward.query_string']}"/>
+</small></footer>
+</body>
+</html>

@@ -1,16 +1,15 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import ma.ensaf.inscript.model.Module;
+import ma.ensaf.inscript.model.Donnees;
 
-/** Situation 1, extension : un mapping par extension. /inscript/catalogue.csv télécharge le catalogue. */
+/** Extension du TP 1 : /inscript/catalogue.csv télécharge le catalogue (le contenu est écrit par une vue JSP). */
 @WebServlet("*.csv")
 public class CsvServlet extends HttpServlet {
 
@@ -19,17 +18,13 @@ public class CsvServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if (!request.getServletPath().equals("/catalogue.csv")) {       // pathInfo vaut null ici
+        if (!request.getServletPath().equals("/catalogue.csv")) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "Fichier inconnu : " + request.getServletPath());
             return;
         }
-        response.setContentType("text/csv;charset=UTF-8");
+        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
         response.setHeader("Content-Disposition", "attachment; filename=\"catalogue.csv\"");
-        PrintWriter out = response.getWriter();
-        out.println("code;intitule;filiere;semestre;places");
-        for (Module m : Page.donnees(request).modules()) {
-            out.println(m.getCode() + ";" + m.getIntitule() + ";" + m.getFiliere() + ";"
-                    + m.getSemestre() + ";" + m.getPlaces());
-        }
+        request.setAttribute("modules", donnees.modules());
+        request.getRequestDispatcher("/WEB-INF/vues/catalogue-csv.jsp").forward(request, response);
     }
 }

@@ -1,7 +1,6 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.Collections;
 
 import jakarta.servlet.ServletException;
@@ -14,8 +13,8 @@ import ma.ensaf.inscript.model.Donnees;
 import ma.ensaf.inscript.model.Etudiant;
 
 /**
- * Situation 3 : la connexion. Un étudiant se connecte avec son CNE, l'administrateur avec "admin".
- * Ce qu'on range dans la session : "cne" (étudiant) ou "role" = "admin".
+ * La connexion. Un étudiant se connecte avec son CNE, l'administrateur avec "admin".
+ * Session : "cne" (étudiant) ou "role" = "admin". Vue : connexion.jsp.
  */
 @WebServlet("/connexion")
 public class ConnexionServlet extends HttpServlet {
@@ -33,7 +32,7 @@ public class ConnexionServlet extends HttpServlet {
             throws ServletException, IOException {
         String identifiant = request.getParameter("identifiant");
         String motDePasse = request.getParameter("motDePasse");
-        Donnees donnees = Page.donnees(request);
+        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
 
         if (donnees.estAdmin(identifiant, motDePasse)) {
             HttpSession session = sessionPropre(request);
@@ -43,7 +42,7 @@ public class ConnexionServlet extends HttpServlet {
         }
         Etudiant etudiant = donnees.connecter(identifiant, motDePasse);
         if (etudiant == null) {
-            afficher(request, response, "CNE ou mot de passe incorrect");
+            afficher(request, response, "CNE ou mot de passe incorrect");   // pas de redirection
             return;
         }
         HttpSession session = sessionPropre(request);
@@ -54,8 +53,7 @@ public class ConnexionServlet extends HttpServlet {
 
     /**
      * La session de l'utilisateur qui vient de se connecter : nouvel identifiant (contre la fixation
-     * de session) et plus rien de l'utilisateur précédent, si quelqu'un était déjà connecté dans ce
-     * navigateur (sinon Hajar hériterait du panier de Salma).
+     * de session) et plus rien de l'utilisateur précédent (sinon Hajar hériterait du panier de Salma).
      */
     private HttpSession sessionPropre(HttpServletRequest request) {
         HttpSession session = request.getSession();
@@ -68,14 +66,8 @@ public class ConnexionServlet extends HttpServlet {
 
     private void afficher(HttpServletRequest request, HttpServletResponse response, String erreur)
             throws ServletException, IOException {
-        PrintWriter out = Page.debut(request, response, "Connexion");
-        if (erreur != null) {
-            out.println("<p style='color:red'>" + Html.echapper(erreur) + "</p>");
-        }
-        out.println("<form method='post' action='" + request.getContextPath() + "/connexion'>");
-        out.println("<p>CNE (ou admin) : <input name='identifiant' required></p>");
-        out.println("<p>Mot de passe : <input type='password' name='motDePasse' required></p>");
-        out.println("<p><button>Se connecter</button></p></form>");
-        Page.fin(request, response);
+        request.setAttribute("titre", "Connexion");
+        request.setAttribute("erreur", erreur);
+        request.getRequestDispatcher("/WEB-INF/vues/connexion.jsp").forward(request, response);
     }
 }

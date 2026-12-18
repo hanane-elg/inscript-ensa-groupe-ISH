@@ -1,7 +1,6 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,10 +15,10 @@ import ma.ensaf.inscript.model.InscriptionRefusee;
 import ma.ensaf.inscript.model.Module;
 
 /**
- * Situation 3 : le panier d'inscription, gardé dans la session entre les requêtes.
+ * Le panier d'inscription, gardé dans la session.
  *   POST action=ajouter&code=M231    POST action=retirer&code=M231    POST action=valider
- * Chaque POST se termine par une redirection (Post/Redirect/Get).
- * Situation 5 : chargée au démarrage (loadOnStartup), init() et destroy() tracés dans la console.
+ * Chaque POST se termine par une redirection (Post/Redirect/Get). Vue : panier.jsp.
+ * Chargée au démarrage (loadOnStartup) : init() et destroy() tracés dans la console.
  */
 @WebServlet(urlPatterns = "/etudiant/panier", loadOnStartup = 1)
 public class PanierServlet extends HttpServlet {
@@ -40,30 +39,19 @@ public class PanierServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         HttpSession session = request.getSession();
-        List<String> panier = panier(session);
-        Donnees donnees = Page.donnees(request);
-        String action = request.getContextPath() + "/etudiant/panier";
+        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
 
-        PrintWriter out = Page.debut(request, response, "Mon panier");
-        DossierServlet.afficherMessage(session, out);
-        if (panier.isEmpty()) {
-            out.println("<p>Panier vide : ajoutez des modules depuis le <a href='"
-                    + request.getContextPath() + "/modules'>catalogue</a>.</p>");
-        } else {
-            out.println("<ul>");
-            for (String code : panier) {
-                Module m = donnees.module(code);
-                out.println("<li>" + Html.echapper(code + " - " + m.getIntitule())
-                        + " <form style='display:inline' method='post' action='" + action + "'>"
-                        + "<input type='hidden' name='action' value='retirer'>"
-                        + "<input type='hidden' name='code' value='" + Html.echapper(code) + "'>"
-                        + "<button>Retirer</button></form></li>");
+        List<Module> modules = new ArrayList<>();
+        for (String code : panier(session)) {
+            Module m = donnees.module(code);
+            if (m != null) {                                  // un module supprimé entre-temps disparaît du panier
+                modules.add(m);
             }
-            out.println("</ul>");
-            out.println("<form method='post' action='" + action + "'>"
-                    + "<input type='hidden' name='action' value='valider'><button>Valider mes inscriptions</button></form>");
         }
-        Page.fin(request, response);
+        Flash.transferer(request);
+        request.setAttribute("titre", "Mon panier");
+        request.setAttribute("modules", modules);
+        request.getRequestDispatcher("/WEB-INF/vues/panier.jsp").forward(request, response);
     }
 
     @Override
@@ -73,7 +61,7 @@ public class PanierServlet extends HttpServlet {
         List<String> panier = panier(session);
         String action = request.getParameter("action");
         String code = request.getParameter("code");
-        Donnees donnees = Page.donnees(request);
+        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
 
         if ("ajouter".equals(action)) {
             if (donnees.module(code) == null) {
