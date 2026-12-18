@@ -4,7 +4,8 @@
   <fixed facet="java"/>
   <fixed facet="wst.jsdt.web"/>
   <fixed facet="jst.web"/>
-  <installed facet="java" version="26"/>
-  <installed facet="jst.web" version="6.1"/>
   <installed facet="wst.jsdt.web" version="1.0"/>
+  <installed facet="jst.web" version="6.0"/>
+  <installed facet="java" version="21"/>
+  <installed facet="jpt.jpa" version="3.2"/>
 </faceted-project>

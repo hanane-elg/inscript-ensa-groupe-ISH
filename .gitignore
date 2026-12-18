@@ -1,5 +1,7 @@
 build/
-bin/
 target/
+.settings/
+.classpath
+.project
 *.class
 .DS_Store
