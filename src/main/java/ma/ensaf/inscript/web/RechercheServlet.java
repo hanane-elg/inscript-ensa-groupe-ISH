@@ -3,25 +3,28 @@ package ma.ensaf.inscript.web;
 import java.io.IOException;
 import java.util.List;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import ma.ensaf.inscript.model.Donnees;
+import ma.ensaf.inscript.dao.ModuleDao;
 import ma.ensaf.inscript.model.Module;
 
 /**
- * Recherche par code ou intitulé.
  *   q vide            -> redirect vers /modules
  *   un seul résultat  -> forward vers /modules/CODE
- *   aucun résultat    -> forward vers /modules avec un message en attribut de requête
- *   plusieurs         -> vue resultats.jsp
+ *   aucun résultat    -> forward vers /modules avec un message (attribut de requête)
+ *   plusieurs         -> resultats.jsp
  */
 @WebServlet("/recherche")
 public class RechercheServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+
+    @Inject
+    private ModuleDao moduleDao;
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -31,9 +34,8 @@ public class RechercheServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/modules");
             return;
         }
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
         String motif = q.strip().toLowerCase();
-        List<Module> trouves = donnees.modules().stream()
+        List<Module> trouves = moduleDao.findAll().stream()
                 .filter(m -> m.getCode().toLowerCase().contains(motif)
                         || m.getIntitule().toLowerCase().contains(motif))
                 .toList();
@@ -47,9 +49,8 @@ public class RechercheServlet extends HttpServlet {
             request.getRequestDispatcher("/modules").forward(request, response);
             return;
         }
-        request.setAttribute("titre", trouves.size() + " modules pour « " + q + " »");
         request.setAttribute("modules", trouves);
         request.setAttribute("q", q);
-        request.getRequestDispatcher("/WEB-INF/vues/resultats.jsp").forward(request, response);
+        App.vue(request, response, trouves.size() + " modules pour « " + q + " »", "resultats.jsp");
     }
 }

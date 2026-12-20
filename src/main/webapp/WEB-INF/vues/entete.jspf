@@ -1,16 +1,8 @@
-<%-- En-tête commun, inclus au début de chaque vue : <%@ include file="entete.jspf" %>
-     La page qui l'inclut doit avoir déclaré la JSTL (prefix "c") et fixé contentType="text/html;charset=UTF-8".
-     Il lit l'attribut de requête "titre" et l'état de connexion dans la session. --%>
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<title><c:out value="${titre}"/> - Inscript'ENSA</title>
-</head>
-<body>
+<html lang="fr"><head><meta charset="UTF-8">
+<title><c:out value="${titre}"/> - Inscript'ENSA</title></head><body>
 <nav><a href="<c:url value='/modules'/>">Catalogue</a>
- | <form style="display:inline" action="<c:url value='/recherche'/>">
-     <input name="q" placeholder="Code ou intitulé"> <button>Rechercher</button></form>
+ | <form style="display:inline" action="<c:url value='/recherche'/>"><input name="q" placeholder="Code ou intitulé"> <button>Rechercher</button></form>
 <c:if test="${not empty sessionScope.cne}">
  | <a href="<c:url value='/etudiant/dossier'/>">Mon dossier</a>
  | <a href="<c:url value='/etudiant/panier'/>">Mon panier</a>
@@ -20,13 +12,11 @@
  | <a href="<c:url value='/admin/modules/nouveau'/>">Nouveau module</a>
 </c:if>
 <c:choose>
-  <c:when test="${not empty sessionScope.cne or sessionScope.role == 'admin'}">
+<c:when test="${not empty sessionScope.cne or sessionScope.role == 'admin'}">
  | <form style="display:inline" method="post" action="<c:url value='/deconnexion'/>">
-     <button>Déconnexion (<c:out value="${sessionScope.role == 'admin' ? 'admin' : sessionScope.cne}"/>)</button></form>
-  </c:when>
-  <c:otherwise>
- | <a href="<c:url value='/connexion'/>">Connexion</a>
-  </c:otherwise>
+   <button>Déconnexion (<c:out value="${sessionScope.role == 'admin' ? 'admin' : sessionScope.cne}"/>)</button></form>
+</c:when>
+<c:otherwise> | <a href="<c:url value='/connexion'/>">Connexion</a></c:otherwise>
 </c:choose>
 </nav>
 <h1><c:out value="${titre}"/></h1>

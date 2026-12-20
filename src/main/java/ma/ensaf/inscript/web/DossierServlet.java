@@ -1,39 +1,52 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.util.List;
+import java.util.TreeSet;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import ma.ensaf.inscript.model.Donnees;
+import ma.ensaf.inscript.dao.ModuleDao;
 import ma.ensaf.inscript.model.Etudiant;
 import ma.ensaf.inscript.model.Module;
+import ma.ensaf.inscript.service.InscriptionService;
 
-/** Le dossier de l'étudiant connecté (protégé par AuthFilter). Vue : dossier.jsp. */
+/** Le dossier de l'étudiant : inscriptions lues par le service + un bouton par semestre de sa filière. */
 @WebServlet("/etudiant/dossier")
 public class DossierServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
+    @Inject
+    private InscriptionService service;
+
+    @Inject
+    private ModuleDao moduleDao;
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         HttpSession session = request.getSession();
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
-        Etudiant etudiant = donnees.etudiant((String) session.getAttribute("cne"));
-        List<Module> inscriptions = donnees.inscriptionsDe(etudiant.getCne());
-        List<?> panier = (List<?>) session.getAttribute("panier");
+        Etudiant etudiant = service.etudiant((String) session.getAttribute("cne"));
+        if (etudiant == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Étudiant inconnu");
+            return;
+        }
+        TreeSet<Integer> semestres = new TreeSet<>();
+        for (Module m : moduleDao.findByFiliere(etudiant.getFiliere())) {
+            semestres.add(m.getSemestre());
+        }
+        java.util.List<?> panier = (java.util.List<?>) session.getAttribute("panier");
 
-        Flash.transferer(request);
-        request.setAttribute("titre", "Dossier de " + etudiant.getPrenom() + " " + etudiant.getNom());
         request.setAttribute("etudiant", etudiant);
-        request.setAttribute("inscriptions", inscriptions);
+        request.setAttribute("inscriptions", service.inscriptionsDe(etudiant.getCne()));
+        request.setAttribute("semestres", semestres);
         request.setAttribute("taillePanier", panier == null ? 0 : panier.size());
-        request.setAttribute("connectes", getServletContext().getAttribute("connectes"));
-        request.getRequestDispatcher("/WEB-INF/vues/dossier.jsp").forward(request, response);
+        App.flash(request);
+        App.vue(request, response, "Dossier de " + etudiant.getPrenom() + " " + etudiant.getNom(), "dossier.jsp");
     }
 }

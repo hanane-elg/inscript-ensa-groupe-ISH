@@ -25,7 +25,7 @@ public class MaintenanceFilter implements Filter {
         boolean maintenance = Boolean.TRUE.equals(request.getServletContext().getAttribute("maintenance"));
         if (maintenance && !chemin.startsWith("/admin") && !chemin.equals("/connexion")) {
             response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE,
-                    "Inscript'ENSA est en maintenance, revenez dans quelques minutes");
+                    "Inscript'ENSA est en maintenance");
             return;                                          // pas de chain.doFilter : la servlet n'est pas appelée
         }
         chain.doFilter(request, response);

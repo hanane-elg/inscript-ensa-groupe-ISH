@@ -2,16 +2,13 @@
 
 - **Membres :** EL GAFIF Hanane, EL KHARFI Imane, EL HADDADI Sabrine
 - **Dépôt Git :** https://github.com/hanane-elg/inscript-ensa-groupe-ISH
-- **Version rendue :** v2 (étiquette `tp2`)
+- **Version rendue :** v3 (étiquette `tp3`)
 
 ## Lancer la version
 
-1. **Base de données :** démarrer MySQL (XAMPP), ouvrir phpMyAdmin > onglet *SQL* et exécuter `sql/inscript_ensa.sql` (crée la base `inscript_ensa`, la table `module` avec 6 modules et l'utilisateur `inscript` / `inscript2026`).
-2. **Bibliothèques :** vérifier la présence des trois `.jar` dans `src/main/webapp/WEB-INF/lib/` :
-   - `jakarta.servlet.jsp.jstl-api-3.0.2.jar`
-   - `jakarta.servlet.jsp.jstl-3.0.1.jar`
-   - `mysql-connector-j-<version>.jar`
-3. **Serveur :** déployer le projet dans Eclipse sur **Tomcat 11 (JDK 21)** (*Run As > Run on Server*). Arrêter tout autre serveur utilisant le port `8080`.
+1. **Base de données :** démarrer MySQL (XAMPP), ouvrir phpMyAdmin > onglet *SQL* et exécuter le script SQL de la v3 (`sql/inscript_ensa.sql`) pour créer la base `inscript_ensa` (tables `module`, `etudiant`, `inscription`) et l'utilisateur `inscript` / `inscript2026`.
+2. **Source de données (DataSource) :** configurer le pool de connexions MySQL et la ressource JDBC (ex. `jdbc/inscript`) dans **GlassFish** (et placer `mysql-connector-j` dans le dossier `lib` du domaine GlassFish).
+3. **Serveur :** arrêter Tomcat 11 si celui-ci utilise le port `8080`, puis déployer le projet sur **GlassFish** (JDK 21) via Eclipse (*Run As > Run on Server*) ou via `mvn package` puis déploiement du `.war`.
 4. **Accès :** http://localhost:8080/inscript/
 
 ## Comptes de test
@@ -26,16 +23,14 @@
 
 ## Ce qui fonctionne
 
-- Persistance des modules dans MySQL via `ModuleDao` / `ModuleDaoJdbc` (`PreparedStatement` partout, protection contre l'injection SQL).
-- Architecture MVC : les servlets délèguent l'affichage par `forward` vers les vues JSP dans `WEB-INF/vues/` (EL, JSTL et `<c:out>` contre XSS).
-- Fragments mutualisés en `entete.jspf` et `pied.jspf` (affichant l'URL initiale grâce à `jakarta.servlet.forward.request_uri`).
-- Création et suppression de modules côté administrateur (`NouveauModuleServlet`, `SupprimerModuleServlet`).
-- Protection de la dernière place assurée par `prendrePlace` (`UPDATE ... WHERE code = ? AND places > 0`), sans `synchronized`.
-- Gestion de session, panier, filtres (`JournalFilter`, `MaintenanceFilter`, `AuthFilter`, `AdminFilter`) et listeners conservés de la v1.
-- Extension CSV : export `/catalogue.csv` via la vue `catalogue-csv.jsp`.
+- Persistance complète dans MySQL avec **JPA (Jakarta Persistence)** : les modules, les étudiants et les inscriptions sont stockés en base via des entités `@Entity` et survivent au redémarrage du serveur.
+- Couche métier structurée avec **CDI** et **Enterprise Beans (EJB)** (`@Stateless`, `@PersistenceContext`, `@Inject`) : séparation stricte entre les servlets contrôleurs, les services métier et les vues JSP.
+- **Transactions atomiques (ACID)** : la décrémentation des places et l'enregistrement de l'inscription s'exécutent dans une même transaction (en cas d'erreur, le *rollback* annule l'ensemble et évite toute place perdue).
+- Protection de la dernière place en concurrence par **verrouillage optimiste JPA (`@Version`)** sur l'entité `Module` (`OptimisticLockException` en cas d'accès concurrent).
+- Architecture MVC (vues JSP dans `WEB-INF/vues/`, JSTL, `<c:out>`), filtres, panier, session et export CSV conservés des versions précédentes.
 
-## Ce qui manque ou reste en mémoire
+## Ce qui manque (prévu pour le TP 4)
 
-- Les étudiants et les inscriptions sont encore stockés en mémoire dans `Donnees` (perdus au redémarrage de Tomcat) : seront migrés vers MySQL avec JPA au TP 3.
-- Pas encore de transaction atomique regroupant `prendrePlace` et l'enregistrement de l'inscription (sera résolu avec les EJB transactionnels au TP 3).
-- Création automatique d'une session sur `/modules` par les JSP (`session="true"` par défaut).
+- API REST (Jakarta REST / JAX-RS) pour exposer les ressources en JSON.
+- Interface Jakarta Faces (JSF).
+- Sécurité déclarative gérée par le conteneur (Jakarta Security) et contrôle des rôles au niveau métier (`@RolesAllowed` sur les EJB) en complément des filtres d'URL.

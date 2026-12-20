@@ -1,13 +1,11 @@
-<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ include file="entete.jspf" %>
-<c:if test="${not empty message}">
-<p><strong><c:out value="${message}"/></strong></p>
-</c:if>
+<c:if test="${not empty message}"><p><strong><c:out value="${message}"/></strong></p></c:if>
 <p>Filière :
-  <a href="<c:url value='/modules?filiere=GI'/>">GI</a> |
-  <a href="<c:url value='/modules?filiere=GM'/>">GM</a> |
-  <a href="<c:url value='/modules?filiere=toutes'/>">toutes</a></p>
+<a href="<c:url value='/modules?filiere=GI'/>">GI</a> |
+<a href="<c:url value='/modules?filiere=GM'/>">GM</a> |
+<a href="<c:url value='/modules?filiere=toutes'/>">toutes</a></p>
 <table border="1" cellpadding="6">
 <tr><th>Code</th><th>Intitulé</th><th>Filière</th><th>Semestre</th><th>Places</th></tr>
 <c:forEach var="m" items="${modules}">
@@ -17,9 +15,9 @@
   <td><c:out value="${m.filiere}"/></td>
   <td>S${m.semestre}</td>
   <td><c:choose>
-        <c:when test="${m.complet}">complet</c:when>
-        <c:otherwise>${m.places}</c:otherwise>
-      </c:choose></td>
+    <c:when test="${m.complet}">complet</c:when>
+    <c:otherwise>${m.places}</c:otherwise>
+  </c:choose></td>
 </tr>
 </c:forEach>
 </table>

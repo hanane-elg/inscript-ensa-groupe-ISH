@@ -1,9 +1,7 @@
-<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ include file="entete.jspf" %>
-<c:if test="${not empty erreurs}">
-<p style="color:red">Le formulaire contient ${erreurs.size()} erreur(s).</p>
-</c:if>
+<c:if test="${not empty erreurs}"><p style="color:red">Le formulaire contient ${erreurs.size()} erreur(s).</p></c:if>
 <form method="post" action="<c:url value='/admin/modules/nouveau'/>">
   <p>Code : <input name="code" value="<c:out value='${param.code}'/>">
      <span style="color:red"><c:out value="${erreurs.code}"/></span></p>

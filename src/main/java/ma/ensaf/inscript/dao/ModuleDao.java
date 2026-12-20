@@ -4,7 +4,10 @@ import java.util.List;
 
 import ma.ensaf.inscript.model.Module;
 
-/** L'accès aux modules. Les servlets ne connaissent que cette interface, jamais SQL. */
+/**
+ * L'accès aux modules. prendrePlace a disparu : retirer une place fait partie d'une inscription,
+ * donc du service, dans la même transaction.
+ */
 public interface ModuleDao {
 
     /** Tous les modules, triés par filière, semestre, code. */
@@ -16,12 +19,7 @@ public interface ModuleDao {
     /** @return le module, ou null s'il n'existe pas */
     Module findByCode(String code);
 
-    /** INSERT. */
     void save(Module module);
 
-    /** DELETE. */
     void delete(String code);
-
-    /** Retire une place s'il en reste. @return true si la place est prise, false si le module est complet. */
-    boolean prendrePlace(String code);
 }

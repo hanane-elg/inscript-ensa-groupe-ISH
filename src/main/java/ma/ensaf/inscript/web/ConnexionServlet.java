@@ -3,28 +3,32 @@ package ma.ensaf.inscript.web;
 import java.io.IOException;
 import java.util.Collections;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import ma.ensaf.inscript.model.Donnees;
 import ma.ensaf.inscript.model.Etudiant;
+import ma.ensaf.inscript.service.InscriptionService;
 
 /**
- * La connexion. Un étudiant se connecte avec son CNE, l'administrateur avec "admin".
- * Session : "cne" (étudiant) ou "role" = "admin". Vue : connexion.jsp.
+ * Connexion. Étudiants : vérifiés par le service (base de données). Administrateur : vérifié ici,
+ * avec le mot de passe du context-param admin.motDePasse (au TP 4, c'est le serveur qui s'en chargera).
  */
 @WebServlet("/connexion")
 public class ConnexionServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
+    @Inject
+    private InscriptionService service;
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        afficher(request, response, null);
+        App.vue(request, response, "Connexion", "connexion.jsp");
     }
 
     @Override
@@ -32,17 +36,17 @@ public class ConnexionServlet extends HttpServlet {
             throws ServletException, IOException {
         String identifiant = request.getParameter("identifiant");
         String motDePasse = request.getParameter("motDePasse");
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
 
-        if (donnees.estAdmin(identifiant, motDePasse)) {
-            HttpSession session = sessionPropre(request);
-            session.setAttribute("role", "admin");
+        String mdpAdmin = getServletContext().getInitParameter("admin.motDePasse");
+        if ("admin".equals(identifiant) && mdpAdmin != null && mdpAdmin.equals(motDePasse)) {
+            sessionPropre(request).setAttribute("role", "admin");
             response.sendRedirect(request.getContextPath() + "/admin/inscrits");
             return;
         }
-        Etudiant etudiant = donnees.connecter(identifiant, motDePasse);
+        Etudiant etudiant = service.authentifier(identifiant, motDePasse);
         if (etudiant == null) {
-            afficher(request, response, "CNE ou mot de passe incorrect");   // pas de redirection
+            request.setAttribute("erreur", "CNE ou mot de passe incorrect");
+            App.vue(request, response, "Connexion", "connexion.jsp");
             return;
         }
         HttpSession session = sessionPropre(request);
@@ -51,10 +55,6 @@ public class ConnexionServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + "/etudiant/dossier");
     }
 
-    /**
-     * La session de l'utilisateur qui vient de se connecter : nouvel identifiant (contre la fixation
-     * de session) et plus rien de l'utilisateur précédent (sinon Hajar hériterait du panier de Salma).
-     */
     private HttpSession sessionPropre(HttpServletRequest request) {
         HttpSession session = request.getSession();
         request.changeSessionId();
@@ -62,12 +62,5 @@ public class ConnexionServlet extends HttpServlet {
             session.removeAttribute(nom);
         }
         return session;
-    }
-
-    private void afficher(HttpServletRequest request, HttpServletResponse response, String erreur)
-            throws ServletException, IOException {
-        request.setAttribute("titre", "Connexion");
-        request.setAttribute("erreur", erreur);
-        request.getRequestDispatcher("/WEB-INF/vues/connexion.jsp").forward(request, response);
     }
 }

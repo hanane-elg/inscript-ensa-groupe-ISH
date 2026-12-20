@@ -4,26 +4,30 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.ejb.EJBException;
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import ma.ensaf.inscript.model.Donnees;
-import ma.ensaf.inscript.model.InscriptionRefusee;
+import ma.ensaf.inscript.dao.ModuleDao;
 import ma.ensaf.inscript.model.Module;
+import ma.ensaf.inscript.service.InscriptionException;
+import ma.ensaf.inscript.service.InscriptionService;
 
-/**
- * Le panier d'inscription, gardé dans la session.
- *   POST action=ajouter&code=M231    POST action=retirer&code=M231    POST action=valider
- * Chaque POST se termine par une redirection (Post/Redirect/Get). Vue : panier.jsp.
- * Chargée au démarrage (loadOnStartup) : init() et destroy() tracés dans la console.
- */
+/** Le panier (en session, seule donnée « en mémoire »). La validation passe par le service. */
 @WebServlet(urlPatterns = "/etudiant/panier", loadOnStartup = 1)
 public class PanierServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+
+    @Inject
+    private ModuleDao moduleDao;
+
+    @Inject
+    private InscriptionService service;
 
     @Override
     public void init() throws ServletException {
@@ -38,20 +42,16 @@ public class PanierServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession();
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
-
         List<Module> modules = new ArrayList<>();
-        for (String code : panier(session)) {
-            Module m = donnees.module(code);
-            if (m != null) {                                  // un module supprimé entre-temps disparaît du panier
+        for (String code : panier(request.getSession())) {
+            Module m = moduleDao.findByCode(code);
+            if (m != null) {
                 modules.add(m);
             }
         }
-        Flash.transferer(request);
-        request.setAttribute("titre", "Mon panier");
         request.setAttribute("modules", modules);
-        request.getRequestDispatcher("/WEB-INF/vues/panier.jsp").forward(request, response);
+        App.flash(request);
+        App.vue(request, response, "Mon panier", "panier.jsp");
     }
 
     @Override
@@ -61,10 +61,9 @@ public class PanierServlet extends HttpServlet {
         List<String> panier = panier(session);
         String action = request.getParameter("action");
         String code = request.getParameter("code");
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
 
         if ("ajouter".equals(action)) {
-            if (donnees.module(code) == null) {
+            if (moduleDao.findByCode(code) == null) {
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Module inconnu : " + code);
                 return;
             }
@@ -76,7 +75,7 @@ public class PanierServlet extends HttpServlet {
             panier.remove(code);
             session.setAttribute("flash", code + " retiré du panier");
         } else if ("valider".equals(action)) {
-            valider(session, panier, donnees);
+            valider(session, panier);
             response.sendRedirect(request.getContextPath() + "/etudiant/dossier");
             return;
         } else {
@@ -86,17 +85,22 @@ public class PanierServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + "/etudiant/panier");
     }
 
-    /** Inscrit l'étudiant à chaque module du panier ; un refus n'empêche pas les autres. */
-    private static void valider(HttpSession session, List<String> panier, Donnees donnees) {
+    /** Un appel au service = une transaction. Un refus n'arrête pas les autres. */
+    private void valider(HttpSession session, List<String> panier) {
         String cne = (String) session.getAttribute("cne");
         List<String> refus = new ArrayList<>();
         int acceptees = 0;
-        for (String code : panier) {
+        for (String code : new ArrayList<>(panier)) {
             try {
-                donnees.inscrire(cne, code);
+                service.inscrire(cne, code);
                 acceptees++;
-            } catch (InscriptionRefusee e) {
+            } catch (InscriptionException e) {
                 refus.add(e.getMessage());
+            } catch (EJBException e) {
+                // le perdant d'une course sur la dernière place (@Version) : message clair, pas de 500
+                refus.add(App.conflitDeVersion(e)
+                        ? code + " vient d'être modifié par une autre inscription : réessayez"
+                        : code + " : erreur technique, réessayez");
             }
         }
         panier.clear();
