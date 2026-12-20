@@ -99,10 +99,10 @@ Au TP 3, le retrait de la place (`UPDATE module`) et la création de l'inscripti
 
 ---
 
-## 3. Journal des vérifications (Figures 17 à 21)
+## 3. Journal des vérifications 
 
-* **Déploiement GlassFish (Fig. 17) :** `inscript <ejb, web>` déployé proprement via `autodeploy` sans erreur.
-* **Base MySQL (Fig. 18) :** tables `module`, `etudiant` et `inscription` présentes et peuplées dans `inscript_ensa`.
-* **Journal SQL EclipseLink (Fig. 19) :** requêtes `SELECT`, `INSERT` et `UPDATE ... WHERE ((CODE = ?) AND (VERSION = ?))` visibles dans les logs GlassFish.
-* **Transaction et rollback R4 (Fig. 20) :** refus de l'inscription de Salma au semestre 3 (`M233` complet) sans aucune inscription partielle dans `/dossier` ni dans phpMyAdmin.
-* **Concurrence avec `@Version` (Fig. 21) :** exécution de `Rafale.java` sur `M299` (`1` place libre) → `0` place restante sur `/modules/M299` et `1` seul inscrit sur `/admin/inscrits?code=M299`.
+* **Déploiement GlassFish :** `inscript <ejb, web>` déployé proprement via `autodeploy` sans erreur.
+* **Base MySQL  :** tables `module`, `etudiant` et `inscription` présentes et peuplées dans `inscript_ensa`.
+* **Journal SQL EclipseLink :** requêtes `SELECT`, `INSERT` et `UPDATE ... WHERE ((CODE = ?) AND (VERSION = ?))` visibles dans les logs GlassFish.
+* **Transaction et rollback R4  :** refus de l'inscription de Salma au semestre 3 (`M233` complet) sans aucune inscription partielle dans `/dossier` ni dans phpMyAdmin.
+* **Concurrence avec `@Version` :** exécution de `Rafale.java` sur `M299` (`1` place libre) → `0` place restante sur `/modules/M299` et `1` seul inscrit sur `/admin/inscrits?code=M299`.

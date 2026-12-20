@@ -83,11 +83,11 @@ Injection "GI' OR '1'='1" avec Statement concaténé : 6 module(s)
 
 ---
 
-## 4. Journal des vérifications (Figures 11 à 15)
+## 4. Journal des vérifications 
 
-* **Base MySQL (Fig. 11) :** table `module` dans `inscript_ensa` avec les 6 modules initiaux visibles dans phpMyAdmin.
-* **Catalogue JSP (Fig. 12) :** affichage de `/modules` via `modules.jsp`, et erreur `404` sur `/WEB-INF/vues/modules.jsp`.
-* **Persistance après redémarrage (Fig. 13) :** création de `M299` par `admin`, redémarrage de Tomcat 11, puis confirmation de sa présence dans `/modules`.
-* **Concurrence `Rafale` (Fig. 14) :** `delaiVerificationMs = 200`, exécution de `Rafale.java` sur `M299` (`1` place) → `0` place restante et `1` seul inscrit sur `/admin/inscrits?code=M299`.
-* **Injection SQL (Fig. 15) :** exécution de `EssaiDao.java` → `0 module(s)` avec `PreparedStatement` contre `6 module(s)` avec `Statement`.
+* **Base MySQL  :** table `module` dans `inscript_ensa` avec les 6 modules initiaux visibles dans phpMyAdmin.
+* **Catalogue JSP  :** affichage de `/modules` via `modules.jsp`, et erreur `404` sur `/WEB-INF/vues/modules.jsp`.
+* **Persistance après redémarrage  :** création de `M299` par `admin`, redémarrage de Tomcat 11, puis confirmation de sa présence dans `/modules`.
+* **Concurrence `Rafale`  :** `delaiVerificationMs = 200`, exécution de `Rafale.java` sur `M299` (`1` place) → `0` place restante et `1` seul inscrit sur `/admin/inscrits?code=M299`.
+* **Injection SQL  :** exécution de `EssaiDao.java` → `0 module(s)` avec `PreparedStatement` contre `6 module(s)` avec `Statement`.
 * **Export CSV :** téléchargement fonctionnel sur `/catalogue.csv`.

@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Base64;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -25,17 +26,20 @@ public class Rafale {
 
         // 1. Chaque étudiant a son propre client, donc ses propres cookies (sa session)
         List<HttpClient> clients = new ArrayList<>();
+        List<String> basics = new ArrayList<>();
         for (String[] compte : comptes) {
             HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
-            envoyer(client, "/connexion", "identifiant=" + compte[0] + "&motDePasse=" + compte[1]);
-            envoyer(client, "/etudiant/panier", "action=ajouter&code=" + code);
+            // v4 : plus de page /connexion, le serveur authentifie (HTTP Basic) à chaque requête
+            String basic = Base64.getEncoder().encodeToString((compte[0] + ":" + compte[1]).getBytes());
+            basics.add(basic);
+            envoyer(client, "/etudiant/panier", "action=ajouter&code=" + code, basic);
             clients.add(client);
         }
 
         // 2. Les trois validations partent ensemble, sans attendre les réponses
         List<CompletableFuture<HttpResponse<String>>> envois = new ArrayList<>();
-        for (HttpClient client : clients) {
-            envois.add(client.sendAsync(requete("/etudiant/panier", "action=valider"),
+        for (int i = 0; i < clients.size(); i++) {
+            envois.add(clients.get(i).sendAsync(requete("/etudiant/panier", "action=valider", basics.get(i)),
                     HttpResponse.BodyHandlers.ofString()));
         }
         for (CompletableFuture<HttpResponse<String>> envoi : envois) {
@@ -45,13 +49,14 @@ public class Rafale {
                 + " et " + BASE + "/admin/inscrits?code=" + code);
     }
 
-    private static void envoyer(HttpClient client, String chemin, String corps) throws Exception {
-        client.send(requete(chemin, corps), HttpResponse.BodyHandlers.discarding());
+    private static void envoyer(HttpClient client, String chemin, String corps, String basic) throws Exception {
+        client.send(requete(chemin, corps, basic), HttpResponse.BodyHandlers.discarding());
     }
 
-    private static HttpRequest requete(String chemin, String corps) {
+    private static HttpRequest requete(String chemin, String corps, String basic) {
         return HttpRequest.newBuilder(URI.create(BASE + chemin))
                 .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("Authorization", "Basic " + basic)
                 .POST(HttpRequest.BodyPublishers.ofString(corps))
                 .build();
     }

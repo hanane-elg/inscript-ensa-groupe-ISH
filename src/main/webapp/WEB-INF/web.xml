@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Servlet 6.0 (accepté par Tomcat 11 et GlassFish 8 ; correspond à la facette « Dynamic Web Module 6.0 » d'Eclipse). Avec version="2.4", Tomcat ignorait TOUTES les annotations (@WebServlet, @WebListener). -->
 <web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
@@ -7,19 +6,18 @@
 
     <display-name>inscript</display-name>
 
-    <!-- TP 1, situation 5 -->
     <context-param>
         <param-name>anneeUniversitaire</param-name>
         <param-value>2026-2027</param-value>
     </context-param>
 
-    <!-- TP 3 : la base est désormais atteinte par le serveur (jdbc/inscript) ; seul le compte admin reste ici (TP 4 : le serveur s'en charge) -->
+    <!-- Jakarta Faces : messages d'erreur détaillés pendant le développement -->
     <context-param>
-        <param-name>admin.motDePasse</param-name>
-        <param-value>admin2026</param-value>
+        <param-name>jakarta.faces.PROJECT_STAGE</param-name>
+        <param-value>Development</param-value>
     </context-param>
 
-    <!-- Les quatre filtres, sans annotation : l'ORDRE des filter-mapping est l'ordre d'exécution -->
+    <!-- ===== Filtres (AuthFilter et AdminFilter ont disparu : c'est le serveur qui contrôle l'accès) ===== -->
     <filter>
         <filter-name>Journal</filter-name>
         <filter-class>ma.ensaf.inscript.filtre.JournalFilter</filter-class>
@@ -29,12 +27,8 @@
         <filter-class>ma.ensaf.inscript.filtre.MaintenanceFilter</filter-class>
     </filter>
     <filter>
-        <filter-name>Auth</filter-name>
-        <filter-class>ma.ensaf.inscript.filtre.AuthFilter</filter-class>
-    </filter>
-    <filter>
-        <filter-name>Admin</filter-name>
-        <filter-class>ma.ensaf.inscript.filtre.AdminFilter</filter-class>
+        <filter-name>Identite</filter-name>
+        <filter-class>ma.ensaf.inscript.filtre.IdentiteFilter</filter-class>
     </filter>
 
     <filter-mapping>
@@ -46,16 +40,21 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
     <filter-mapping>
-        <filter-name>Auth</filter-name>
+        <filter-name>Identite</filter-name>
         <url-pattern>/etudiant/*</url-pattern>
-    </filter-mapping>
-    <filter-mapping>
-        <filter-name>Admin</filter-name>
         <url-pattern>/admin/*</url-pattern>
-        <!-- /rapport atteint /admin/inscrits par forward : sans FORWARD, le filtre ne se déclenche pas -->
-        <dispatcher>REQUEST</dispatcher>
-        <dispatcher>FORWARD</dispatcher>
     </filter-mapping>
+
+    <!-- ===== Jakarta Faces ===== -->
+    <servlet>
+        <servlet-name>FacesServlet</servlet-name>
+        <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>FacesServlet</servlet-name>
+        <url-pattern>*.xhtml</url-pattern>
+    </servlet-mapping>
 
     <session-config>
         <session-timeout>15</session-timeout>
@@ -67,4 +66,73 @@
     <welcome-file-list>
         <welcome-file>index.html</welcome-file>
     </welcome-file-list>
+
+    <!-- ===== Sécurité : R5 (première des deux vérifications ; la seconde est @RolesAllowed sur le service) ===== -->
+    <security-constraint>
+        <display-name>Administration</display-name>
+        <web-resource-collection>
+            <web-resource-name>admin</web-resource-name>
+            <url-pattern>/admin/*</url-pattern>
+            <!-- /rapport atteint /admin/inscrits par forward, et les contraintes ne s'appliquent PAS aux forward -->
+            <url-pattern>/rapport</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>admin</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <security-constraint>
+        <display-name>Espace étudiant</display-name>
+        <web-resource-collection>
+            <web-resource-name>etudiant</web-resource-name>
+            <url-pattern>/etudiant/*</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>etudiant</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <security-constraint>
+        <display-name>API : écriture sur les modules</display-name>
+        <web-resource-collection>
+            <web-resource-name>api-modules-ecriture</web-resource-name>
+            <url-pattern>/api/modules/*</url-pattern>
+            <http-method>POST</http-method>
+            <http-method>DELETE</http-method>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>admin</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <security-constraint>
+        <display-name>API : s'inscrire</display-name>
+        <web-resource-collection>
+            <web-resource-name>api-inscriptions-post</web-resource-name>
+            <url-pattern>/api/inscriptions/*</url-pattern>
+            <http-method>POST</http-method>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>etudiant</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <security-constraint>
+        <display-name>API : dossiers (R6 vérifiée ensuite par la ressource)</display-name>
+        <web-resource-collection>
+            <web-resource-name>api-etudiants</web-resource-name>
+            <url-pattern>/api/etudiants/*</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>admin</role-name>
+            <role-name>etudiant</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <security-role>
+        <role-name>admin</role-name>
+    </security-role>
+    <security-role>
+        <role-name>etudiant</role-name>
+    </security-role>
 </web-app>

@@ -6,17 +6,19 @@
 <c:if test="${not empty sessionScope.cne}">
  | <a href="<c:url value='/etudiant/dossier'/>">Mon dossier</a>
  | <a href="<c:url value='/etudiant/panier'/>">Mon panier</a>
+ | <a href="<c:url value='/etudiant/catalogue.xhtml'/>">Catalogue (Faces)</a>
 </c:if>
-<c:if test="${sessionScope.role == 'admin'}">
+<%-- request.isUserInRole n'est vrai que sur une URL protégée (limite de Basic) : on complète par la session --%>
+<c:if test="${sessionScope.role == 'admin' or pageContext.request.isUserInRole('admin')}">
  | <a href="<c:url value='/admin/inscrits'/>">Administration</a>
  | <a href="<c:url value='/admin/modules/nouveau'/>">Nouveau module</a>
 </c:if>
 <c:choose>
 <c:when test="${not empty sessionScope.cne or sessionScope.role == 'admin'}">
- | <form style="display:inline" method="post" action="<c:url value='/deconnexion'/>">
-   <button>Déconnexion (<c:out value="${sessionScope.role == 'admin' ? 'admin' : sessionScope.cne}"/>)</button></form>
+ | Connecté : <c:out value="${sessionScope.role == 'admin' ? 'admin' : sessionScope.cne}"/>
 </c:when>
-<c:otherwise> | <a href="<c:url value='/connexion'/>">Connexion</a></c:otherwise>
+<%-- « Connexion » mène à une page protégée : le navigateur ouvre alors sa fenêtre de connexion --%>
+<c:otherwise> | <a href="<c:url value='/etudiant/dossier'/>">Connexion</a></c:otherwise>
 </c:choose>
 </nav>
 <h1><c:out value="${titre}"/></h1>

@@ -3,6 +3,7 @@ package ma.ensaf.inscript.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -89,6 +90,37 @@ public class InscriptionService {
         }
         em.flush();                                                             // envoie les INSERT/UPDATE maintenant
         return nouvelles;
+    }
+
+    /** Les inscriptions (avec leur module et leur date) d'un étudiant : pour l'API REST. */
+    public List<Inscription> inscriptions(String cne) {
+        return em.createQuery("SELECT i FROM Inscription i JOIN FETCH i.module WHERE i.etudiant.cne = :cne "
+                + "ORDER BY i.module.code", Inscription.class)
+                .setParameter("cne", cne)
+                .getResultList();
+    }
+
+    /**
+     * R5 : seul un administrateur annule une inscription. Contrôlé ICI par le conteneur EJB (@RolesAllowed),
+     * en plus des contraintes de web.xml : une autre porte d'entrée (Faces, servlet) ne contournerait pas la règle.
+     * La place est rendue dans la même transaction.
+     * @return false si l'inscription n'existe pas
+     */
+    @RolesAllowed("admin")
+    public boolean desinscrire(String cne, String code) {
+        List<Inscription> trouvees = em.createQuery("SELECT i FROM Inscription i "
+                + "WHERE i.etudiant.cne = :cne AND i.module.code = :code", Inscription.class)
+                .setParameter("cne", cne)
+                .setParameter("code", code)
+                .getResultList();
+        if (trouvees.isEmpty()) {
+            return false;
+        }
+        Inscription inscription = trouvees.get(0);
+        Module module = inscription.getModule();
+        em.remove(inscription);
+        module.setPlaces(module.getPlaces() + 1);                              // R3 : une annulation rend une place
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------

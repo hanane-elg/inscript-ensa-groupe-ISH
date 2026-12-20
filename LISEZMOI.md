@@ -2,14 +2,21 @@
 
 - **Membres :** EL GAFIF Hanane, EL KHARFI Imane, EL HADDADI Sabrine
 - **Dépôt Git :** https://github.com/hanane-elg/inscript-ensa-groupe-ISH
-- **Version rendue :** v3 (étiquette `tp3`)
+- **Version rendue :** v4 (étiquette `tp4`)
 
 ## Lancer la version
 
-1. **Base de données :** démarrer MySQL (XAMPP), ouvrir phpMyAdmin > onglet *SQL* et exécuter le script SQL de la v3 (`sql/inscript_ensa.sql`) pour créer la base `inscript_ensa` (tables `module`, `etudiant`, `inscription`) et l'utilisateur `inscript` / `inscript2026`.
-2. **Source de données (DataSource) :** configurer le pool de connexions MySQL et la ressource JDBC (ex. `jdbc/inscript`) dans **GlassFish** (et placer `mysql-connector-j` dans le dossier `lib` du domaine GlassFish).
-3. **Serveur :** arrêter Tomcat 11 si celui-ci utilise le port `8080`, puis déployer le projet sur **GlassFish** (JDK 21) via Eclipse (*Run As > Run on Server*) ou via `mvn package` puis déploiement du `.war`.
-4. **Accès :** http://localhost:8080/inscript/
+1. **Base de données :** démarrer MySQL (XAMPP), ouvrir phpMyAdmin > onglet *SQL* et exécuter les scripts SQL du dossier `sql/` (`sql/inscript_ensa_s4.sql` et `sql/ajout_mots_de_passe.sql`) pour créer la base `inscript_ensa` et l'utilisateur `inscript` / `inscript2026`.
+2. **Source de données (DataSource) :** dans **GlassFish**, ajouter le pilote `mysql-connector-j` au domaine (`domain1`), créer le pool JDBC `inscriptPool` pointant vers `inscript_ensa` et la ressource JNDI `jdbc/inscript`.
+3. **Compilation et déploiement :** vérifier que le port `8080` est libre (arrêter Tomcat si nécessaire), compiler avec `mvn clean package` (JDK 21), puis déployer le `.war` sur GlassFish :
+   ```bat
+   asadmin start-domain domain1
+   asadmin deploy --force --contextroot /inscript target\inscript.war
+   ```
+4. **Accès :**
+   - Application Web : http://localhost:8080/inscript/
+   - Interface JSF (Jakarta Faces) : http://localhost:8080/inscript/catalogue.xhtml 
+   - API REST (JSON) : http://localhost:8080/inscript/api/modules
 
 ## Comptes de test
 
@@ -23,14 +30,13 @@
 
 ## Ce qui fonctionne
 
-- Persistance complète dans MySQL avec **JPA (Jakarta Persistence)** : les modules, les étudiants et les inscriptions sont stockés en base via des entités `@Entity` et survivent au redémarrage du serveur.
-- Couche métier structurée avec **CDI** et **Enterprise Beans (EJB)** (`@Stateless`, `@PersistenceContext`, `@Inject`) : séparation stricte entre les servlets contrôleurs, les services métier et les vues JSP.
-- **Transactions atomiques (ACID)** : la décrémentation des places et l'enregistrement de l'inscription s'exécutent dans une même transaction (en cas d'erreur, le *rollback* annule l'ensemble et évite toute place perdue).
-- Protection de la dernière place en concurrence par **verrouillage optimiste JPA (`@Version`)** sur l'entité `Module` (`OptimisticLockException` en cas d'accès concurrent).
-- Architecture MVC (vues JSP dans `WEB-INF/vues/`, JSTL, `<c:out>`), filtres, panier, session et export CSV conservés des versions précédentes.
+- **API REST (Jakarta REST / JAX-RS) :** exposition des ressources métier au format JSON (consultation du catalogue, détail d'un module, gestion des inscriptions/modules avec codes de statut HTTP appropriés).
+- **Interface Jakarta Faces (JSF) :** vues `.xhtml` reliées à des beans CDI (`@Named`) pour interagir avec la couche métier EJB.
+- **Sécurité Jakarta (Jakarta Security) :** authentification et gestion des rôles au niveau du conteneur, contrôle d'accès déclaratif sur les méthodes métier (`@RolesAllowed`) et protection des ressources réservées aux étudiants et à l'administrateur.
+- **Persistance JPA, CDI/EJB et transactions :** entités `@Entity` sur MySQL, services `@Stateless` injectés via `@Inject`, transactions ACID et verrouillage optimiste (`@Version`) sur la dernière place.
+- **Fonctionnalités conservées :** architecture MVC (JSP/JSTL, `<c:out>`), panier, dossier étudiant, gestion administrateur et export CSV.
 
-## Ce qui manque (prévu pour le TP 4)
+## Ce qui manque / Pistes d'amélioration
 
-- API REST (Jakarta REST / JAX-RS) pour exposer les ressources en JSON.
-- Interface Jakarta Faces (JSF).
-- Sécurité déclarative gérée par le conteneur (Jakarta Security) et contrôle des rôles au niveau métier (`@RolesAllowed` sur les EJB) en complément des filtres d'URL.
+- Toutes les fonctionnalités attendues pour la v4 sont implémentées.
+- Améliorations possibles hors périmètre TP : tests d'intégration automatisés (Arquillian), documentation OpenAPI/Swagger de l'API REST et authentification par jeton JWT pour les clients externes.

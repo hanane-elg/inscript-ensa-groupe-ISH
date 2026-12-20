@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core">
+<h:head>
+    <meta charset="UTF-8"/>
+    <title>Catalogue - Inscript'ENSA</title>
+</h:head>
+<h:body>
+    <p>
+        <a href="#{request.contextPath}/modules">Catalogue public</a> |
+        <a href="#{request.contextPath}/etudiant/dossier">Mon dossier</a> |
+        <a href="#{request.contextPath}/etudiant/panier">Mon panier</a>
+    </p>
+    <h1>Catalogue des modules</h1>
+
+    <h:form id="formulaire">
+        <p>
+            Filière : #{catalogue.filiere} - Semestre :
+            <h:selectOneMenu id="semestre" value="#{catalogue.semestre}">
+                <f:selectItems value="#{catalogue.semestres}"/>
+                <f:ajax render="@form"/>
+            </h:selectOneMenu>
+        </p>
+
+        <h:dataTable id="tableau" value="#{catalogue.modules}" var="m" border="1" cellpadding="5">
+            <h:column>
+                <f:facet name="header">Code</f:facet>
+                #{m.code}
+            </h:column>
+            <h:column>
+                <f:facet name="header">Intitulé</f:facet>
+                #{m.intitule}
+            </h:column>
+            <h:column>
+                <f:facet name="header">Semestre</f:facet>
+                S#{m.semestre}
+            </h:column>
+            <h:column>
+                <f:facet name="header">Places</f:facet>
+                #{m.complet ? 'complet' : m.places}
+            </h:column>
+            <h:column>
+                <h:commandButton value="S'inscrire" action="#{catalogue.inscrire(m.code)}">
+                    <f:ajax render="@form"/>
+                </h:commandButton>
+            </h:column>
+        </h:dataTable>
+
+        <h:messages id="messages"/>
+    </h:form>
+</h:body>
+</html>
